@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Implementasi Gaussian Blur pada Citra RGB</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .math-formula {
+            font-family: 'Times New Roman', serif;
+            font-style: italic;
+        }
+        .canvas-container {
+            display: inline-block;
+            margin: 10px;
+            text-align: center;
+        }
+        .canvas-label {
+            margin-top: 8px;
+            font-weight: 600;
+        }
+
+        /* =========================
+           TEAM CAROUSEL (BARU)
+        ========================== */
+
+        #team-section {
+            text-align: center;
+            padding: 50px 16px;
+        }
+
+        .about-title {
+            font-family: 'Cormorant', serif;
+            font-style: italic;
+            font-size: 2rem;
+            font-weight: 700;
+            color: #5b21b6; /* purple-800 */
+            margin-bottom: 30px;
+        }
+
+        .carousel-container {
+            position: relative;
+            width: 100%;
+            max-width: 320px;
+            height: 340px;
+            margin: auto;
+            perspective: 1000px;
+        }
+
+        @media (min-width: 768px) {
+            .carousel-container {
+                max-width: 800px;
+                height: 400px;
+            }
+        }
+
+        .carousel-track {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+        }
+
+        .card {
+            position: absolute;
+            width: 180px;
+            height: 260px;
+            border-radius: 1rem;
+            overflow: hidden;
+            background: linear-gradient(to bottom, #fff, #f3e8ff);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+            transition: all 0.5s ease-in-out;
+            cursor: pointer;
+        }
+
+        @media (min-width: 768px) {
+            .card {
+                width: 220px;
+                height: 300px;
+            }
+        }
+
+        .card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .member-info {
+            margin-top: 20px;
+        }
+
+        .member-name {
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: #5b21b6;
+        }
+
+        .member-role {
+            font-size: 0.8rem;
+            color: #6b7280;
+            text-transform: uppercase;
+        }
+
+        .dots {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 16px;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(91, 33, 182, .3);
+            cursor: pointer;
+        }
+
+        .dot.active {
+            background: #5b21b6;
+            transform: scale(1.2);
+        }
+
+        .nav-arrow {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: rgba(91, 33, 182, .5);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-arrow.left {
+            left: -45px;
+        }
+
+        .nav-arrow.right {
+            right: -45px;
+        }
+
+        @media (max-width: 480px) {
+            .nav-arrow.left {
+                left: 5px;
+            }
+            .nav-arrow.right {
+                right: 5px;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="bg-white rounded-lg shadow-xl p-8 mb-6">
+            <h1 class="text-4xl font-bold text-indigo-900 mb-3">Implementasi Kernel Gaussian</h1>
+            <h2 class="text-xl text-gray-700 mb-2">Operasi Konvolusi Linier pada Citra RGB Dua Dimensi</h2>
+            <p class="text-gray-600">Universitas Padjadjaran - Program Studi Teknik Informatika</p>
+        </div>
+
+        <!-- Landasan Teori -->
+        <div class="bg-white rounded-lg shadow-xl p-8 mb-6">
+            <h3 class="text-2xl font-bold text-indigo-900 mb-4 flex items-center">
+                <span class="text-3xl mr-3"></span>Landasan Teori
+            </h3>
+            
+            <div class="space-y-6">
+                <!-- Citra Digital -->
+                <div class="border-l-4 border-indigo-500 pl-4 bg-indigo-50 p-4 rounded-r-lg">
+                    <h4 class="text-lg font-semibold text-indigo-900 mb-2">1. Citra Digital dan Representasi RGB</h4>
+                    <p class="text-gray-700 mb-2">Citra digital didefinisikan sebagai fungsi kontinu dua variabel <span class="math-formula">f(x, y)</span>, dimana <span class="math-formula">x</span> dan <span class="math-formula">y</span> adalah koordinat spasial dan nilai <span class="math-formula">f(x, y)</span> adalah intensitas citra.</p>
+                    <p class="text-gray-700">Model RGB merepresentasikan setiap piksel dengan tiga komponen: <span class="text-red-600 font-semibold">Red</span>, <span class="text-green-600 font-semibold">Green</span>, dan <span class="text-blue-600 font-semibold">Blue</span>, masing-masing bernilai 0-255.</p>
+                </div>
+
+                <!-- Fungsi Gaussian -->
+                <div class="border-l-4 border-purple-500 pl-4 bg-purple-50 p-4 rounded-r-lg">
+                    <h4 class="text-lg font-semibold text-purple-900 mb-2">2. Fungsi Gaussian</h4>
+                    <p class="text-gray-700 mb-3">Fungsi Gaussian dua dimensi didefinisikan sebagai:</p>
+                    <div class="bg-white p-4 rounded-lg mb-3 border border-purple-200">
+                        <p class="text-center math-formula text-lg">G(x, y) = (1 / 2πσ²) × e<sup>-(x² + y²) / 2σ²</sup></p>
+                    </div>
+                    <p class="text-gray-700">Dimana <span class="math-formula">σ</span> (sigma) adalah standar deviasi yang menentukan lebar sebaran blur.</p>
+                </div>
+
+                <!-- Kernel Gaussian -->
+                <div class="border-l-4 border-green-500 pl-4 bg-green-50 p-4 rounded-r-lg">
+                    <h4 class="text-lg font-semibold text-green-900 mb-2">3. Kernel Gaussian 3×3</h4>
+                    <p class="text-gray-700 mb-3">Dalam bentuk diskrit, kernel Gaussian 3×3 direpresentasikan sebagai:</p>
+                    <div class="bg-white p-4 rounded-lg inline-block border border-green-200">
+                        <table class="mx-auto text-center">
+                            <tr>
+                                <td class="border border-gray-400 px-3 py-2">1</td>
+                                <td class="border border-gray-400 px-3 py-2">2</td>
+                                <td class="border border-gray-400 px-3 py-2">1</td>
+                            </tr>
+                            <tr>
+                                <td class="border border-gray-400 px-3 py-2">2</td>
+                                <td class="border border-gray-400 px-3 py-2 bg-yellow-200 font-bold">4</td>
+                                <td class="border border-gray-400 px-3 py-2">2</td>
+                            </tr>
+                            <tr>
+                                <td class="border border-gray-400 px-3 py-2">1</td>
+                                <td class="border border-gray-400 px-3 py-2">2</td>
+                                <td class="border border-gray-400 px-3 py-2">1</td>
+                            </tr>
+                        </table>
+                        <p class="text-center mt-2 text-sm text-gray-600">K = (1/16) × matriks di atas</p>
+                    </div>
+                </div>
+
+                <!-- Parameter Pengolahan -->
+                <div class="border-l-4 border-orange-500 pl-4 bg-orange-50 p-4 rounded-r-lg">
+                    <h4 class="text-lg font-semibold text-orange-900 mb-2">4. Parameter Pengolahan</h4>
+                    
+                    <div class="space-y-3 mt-3">
+                        <div class="bg-white p-3 rounded-lg border border-blue-200">
+                            <p class="font-semibold text-blue-900">a) Iterasi</p>
+                            <p class="text-gray-700 text-sm">Jumlah kali operasi konvolusi diterapkan secara berulang. Iterasi = 2 berarti hasil blur pertama di-blur lagi.</p>
+                            <p class="text-gray-600 text-sm mt-1"><strong>Efek:</strong> Semakin banyak iterasi → blur semakin kuat dan merata</p>
+                        </div>
+
+                        <div class="bg-white p-3 rounded-lg border border-purple-200">
+                            <p class="font-semibold text-purple-900">b) Ukuran Kernel</p>
+                            <p class="text-gray-700 text-sm">Dimensi matriks konvolusi (3×3, 5×5, 7×7). Menentukan berapa banyak piksel tetangga yang dipertimbangkan.</p>
+                            <p class="text-gray-600 text-sm mt-1"><strong>Efek:</strong> Kernel lebih besar → area pengaruh lebih luas → blur lebih halus</p>
+                        </div>
+
+                        <div class="bg-white p-3 rounded-lg border border-green-200">
+                            <p class="font-semibold text-green-900">c) Sigma (σ)</p>
+                            <p class="text-gray-700 text-sm">Standar deviasi dalam rumus Gaussian. Mengontrol distribusi bobot dalam kernel.</p>
+                            <p class="text-gray-600 text-sm mt-1"><strong>Efek:</strong> σ besar → bobot lebih merata → blur lebih lembut dan tidak fokus di tengah</p>
+                            <div class="bg-gray-50 p-2 rounded mt-2 text-xs border border-gray-200">
+                                <p class="math-formula text-center">G(x,y) = (1/2πσ²) × e<sup>-(x²+y²)/2σ²</sup></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upload Section -->
+        <div class="bg-white rounded-lg shadow-xl p-8 mb-6">
+            <h3 class="text-2xl font-bold text-indigo-900 mb-4">Upload Gambar</h3>
+            <div class="flex flex-col items-center">
+                <input type="file" id="imageInput" accept="image/jpeg,image/jpg,image/png" 
+                       class="block w-full max-w-md text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 mb-4">
+                
+                <!-- Parameter Controls -->
+                <div class="w-full max-w-2xl space-y-4">
+                    <!-- Iterasi -->
+                    <div>
+                        <label class="block text-gray-700 font-semibold mb-2">
+                            Iterasi Blur: <span id="iterationValue" class="text-indigo-600">1</span>x
+                        </label>
+                        <input type="range" id="iteration" min="1" max="5" value="1" 
+                               class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                        <p class="text-xs text-gray-600 mt-1">Jumlah kali operasi konvolusi diterapkan berulang pada citra</p>
+                    </div>
+
+                    <!-- Kernel Size -->
+                    <div>
+                        <label class="block text-gray-700 font-semibold mb-2">
+                            Ukuran Kernel: <span id="kernelSizeValue" class="text-purple-600">3×3</span>
+                        </label>
+                        <input type="range" id="kernelSize" min="3" max="7" step="2" value="3" 
+                               class="w-full h-2 bg-purple-200 rounded-lg appearance-none cursor-pointer">
+                        <div class="flex justify-between text-xs text-gray-500 mt-1">
+                            <span>3×3</span>
+                            <span>5×5</span>
+                            <span>7×7</span>
+                        </div>
+                        <p class="text-xs text-gray-600 mt-1">Ukuran matriks konvolusi (lebih besar = blur lebih luas)</p>
+                    </div>
+
+                    <!-- Sigma -->
+                    <div>
+                        <label class="block text-gray-700 font-semibold mb-2">
+                            Sigma (σ): <span id="sigmaValue" class="text-green-600">1.0</span>
+                        </label>
+                        <input type="range" id="sigma" min="0.5" max="3.0" step="0.1" value="1.0" 
+                               class="w-full h-2 bg-green-200 rounded-lg appearance-none cursor-pointer">
+                        <div class="flex justify-between text-xs text-gray-500 mt-1">
+                            <span>0.5 (Tajam)</span>
+                            <span>1.5 (Sedang)</span>
+                            <span>3.0 (Lembut)</span>
+                        </div>
+                        <p class="text-xs text-gray-600 mt-1">Standar deviasi distribusi Gaussian (mengontrol sebaran bobot)</p>
+                    </div>
+
+                    <!-- Kernel Preview -->
+                    <div class="bg-gradient-to-br from-blue-50 to-purple-50 p-4 rounded-lg border border-blue-200">
+                        <h4 class="font-semibold text-gray-800 mb-2">Preview Kernel Gaussian:</h4>
+                        <div id="kernelPreview" class="bg-white p-3 rounded inline-block"></div>
+                    </div>
+                </div>
+
+                <button onclick="processImage()" 
+                        class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold my-10 py-3 px-8 rounded-lg shadow-lg transition duration-300 transform hover:scale-105">
+                    Proses Gaussian Blur
+                </button>
+            </div>
+        </div>
+
+        <!-- Processing Info -->
+        <div id="processingInfo" class="bg-white rounded-lg shadow-xl p-8 mb-6 hidden">
+            <h3 class="text-2xl font-bold text-indigo-900 mb-4">Proses Pengolahan</h3>
+            <div class="space-y-3">
+                <div class="flex items-center">
+                    <div class="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center text-white font-bold mr-3">1</div>
+                    <span class="text-gray-700">Memisahkan citra RGB menjadi 3 kanal (Red, Green, Blue)</span>
+                </div>
+                <div class="flex items-center">
+                    <div class="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center text-white font-bold mr-3">2</div>
+                    <span class="text-gray-700">Menerapkan kernel Gaussian 3×3 pada setiap kanal</span>
+                </div>
+                <div class="flex items-center">
+                    <div class="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center text-white font-bold mr-3">3</div>
+                    <span class="text-gray-700">Melakukan operasi konvolusi (<span id="iterationCount">1</span> iterasi)</span>
+                </div>
+                <div class="flex items-center">
+                    <div class="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center text-white font-bold mr-3">4</div>
+                    <span class="text-gray-700">Menggabungkan kembali ketiga kanal menjadi citra RGB</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div id="results" class="bg-white rounded-lg shadow-xl p-8 hidden">
+            <h3 class="text-2xl font-bold text-indigo-900 mb-6">Hasil Pengolahan</h3>
+            
+            <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border-l-4 border-indigo-500 p-4 mb-6 rounded-r-lg">
+                <p class="text-sm text-gray-700">
+                    <strong class="text-indigo-900">💡 Pemisahan Channel RGB:</strong> Setiap channel ditampilkan dalam warna murninya untuk memperlihatkan kontribusi masing-masing warna terhadap citra final.
+                </p>
+            </div>
+            
+            <!-- Grid 2x4 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Row 1 -->
+                <div class="canvas-container border-2 border-gray-400 rounded-xl p-4 bg-gradient-to-br from-gray-50 to-gray-100 shadow-md hover:shadow-xl transition-shadow">
+                    <canvas id="originalCanvas" class="max-w-full h-auto border-2 border-gray-300 rounded-lg"></canvas>
+                    <div class="canvas-label text-gray-900 mt-3">Original</div>
+                    <div class="text-xs text-gray-600 mt-1">Citra RGB Asli</div>
+                </div>
+                <div class="canvas-container border-2 border-red-400 rounded-xl p-4 bg-gradient-to-br from-red-50 to-red-100 shadow-md hover:shadow-xl transition-shadow">
+                    <canvas id="redCanvas" class="max-w-full h-auto border-2 border-red-300 rounded-lg"></canvas>
+                    <div class="canvas-label text-red-800 mt-3">🔴 Red Channel</div>
+                    <div class="text-xs text-red-700 mt-1">Kanal Merah (R)</div>
+                </div>
+                <div class="canvas-container border-2 border-green-400 rounded-xl p-4 bg-gradient-to-br from-green-50 to-green-100 shadow-md hover:shadow-xl transition-shadow">
+                    <canvas id="greenCanvas" class="max-w-full h-auto border-2 border-green-300 rounded-lg"></canvas>
+                    <div class="canvas-label text-green-800 mt-3">🟢 Green Channel</div>
+                    <div class="text-xs text-green-700 mt-1">Kanal Hijau (G)</div>
+                </div>
+                <div class="canvas-container border-2 border-blue-400 rounded-xl p-4 bg-gradient-to-br from-blue-50 to-blue-100 shadow-md hover:shadow-xl transition-shadow">
+                    <canvas id="blueCanvas" class="max-w-full h-auto border-2 border-blue-300 rounded-lg"></canvas>
+                    <div class="canvas-label text-blue-800 mt-3">🔵 Blue Channel</div>
+                    <div class="text-xs text-blue-700 mt-1">Kanal Biru (B)</div>
+                </div>
+
+                <!-- Row 2 -->
+                <div class="canvas-container border-2 border-indigo-500 rounded-xl p-4 bg-gradient-to-br from-indigo-50 to-indigo-200 shadow-lg hover:shadow-2xl transition-shadow">
+                    <canvas id="blurredCanvas" class="max-w-full h-auto border-2 border-indigo-400 rounded-lg"></canvas>
+                    <div class="canvas-label text-indigo-900 mt-3">✨ Gaussian Blur</div>
+                    <div class="text-xs text-indigo-800 mt-1">Hasil Blur RGB</div>
+                </div>
+                <div class="canvas-container border-2 border-red-500 rounded-xl p-4 bg-gradient-to-br from-red-100 to-red-200 shadow-lg hover:shadow-2xl transition-shadow">
+                    <canvas id="blurredRedCanvas" class="max-w-full h-auto border-2 border-red-400 rounded-lg"></canvas>
+                    <div class="canvas-label text-red-900 mt-3">🔴 Blur Red</div>
+                    <div class="text-xs text-red-800 mt-1">Kanal R setelah blur</div>
+                </div>
+                <div class="canvas-container border-2 border-green-500 rounded-xl p-4 bg-gradient-to-br from-green-100 to-green-200 shadow-lg hover:shadow-2xl transition-shadow">
+                    <canvas id="blurredGreenCanvas" class="max-w-full h-auto border-2 border-green-400 rounded-lg"></canvas>
+                    <div class="canvas-label text-green-900 mt-3">🟢 Blur Green</div>
+                    <div class="text-xs text-green-800 mt-1">Kanal G setelah blur</div>
+                </div>
+                <div class="canvas-container border-2 border-blue-500 rounded-xl p-4 bg-gradient-to-br from-blue-100 to-blue-200 shadow-lg hover:shadow-2xl transition-shadow">
+                    <canvas id="blurredBlueCanvas" class="max-w-full h-auto border-2 border-blue-400 rounded-lg"></canvas>
+                    <div class="canvas-label text-blue-900 mt-3">🔵 Blur Blue</div>
+                    <div class="text-xs text-blue-800 mt-1">Kanal B setelah blur</div>
+                </div>
+            </div>
+
+            <!-- Statistics -->
+            <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-gradient-to-br from-purple-100 via-purple-200 to-pink-200 p-5 rounded-xl shadow-md hover:shadow-lg transition-shadow border border-purple-300">
+                    <div class="text-purple-900 font-bold text-sm mb-1">Dimensi Citra</div>
+                    <div id="imageDimensions" class="text-3xl font-bold text-purple-950">-</div>
+                    <div class="text-purple-700 text-xs mt-1">piksel</div>
+                </div>
+                <div class="bg-gradient-to-br from-blue-100 via-blue-200 to-cyan-200 p-5 rounded-xl shadow-md hover:shadow-lg transition-shadow border border-blue-300">
+                    <div class="text-blue-900 font-bold text-sm mb-1">Total Piksel</div>
+                    <div id="totalPixels" class="text-3xl font-bold text-blue-950">-</div>
+                    <div class="text-blue-700 text-xs mt-1">piksel</div>
+                </div>
+                <div class="bg-gradient-to-br from-green-100 via-green-200 to-emerald-200 p-5 rounded-xl shadow-md hover:shadow-lg transition-shadow border border-green-300">
+                    <div class="text-green-900 font-bold text-sm mb-1">Iterasi Blur</div>
+                    <div id="blurIterations" class="text-3xl font-bold text-green-950">-</div>
+                    <div class="text-green-700 text-xs mt-1">kali konvolusi</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- OUR TEAM SECTION -->
+        <section id="team-section" class="bg-white rounded-lg shadow-xl p-8 mb-6">
+            <h1 class="about-title">OUR TEAM</h1>
+            <div class="carousel-container">
+                <button class="nav-arrow left">‹</button>
+                <div class="carousel-track">
+                    <div class="card" data-index="0">
+                        <img src="img/rizky.jpg" alt="Muhammad Rizky Khatami">
+                    </div>
+                    <div class="card" data-index="1">
+                        <img src="img/hamzah.jpg" alt="Hamzah Abdillah Gabriela">
+                    </div>
+                    <div class="card" data-index="2">
+                        <img src="img/renadi.jpg" alt="Renadi Wilantara">
+                    </div>
+                    <div class="card" data-index="3">
+                        <img src="img/yazid.jpg" alt="Yazid Aqila Haikal">
+                    </div>
+                </div>
+                <button class="nav-arrow right">›</button>
+            </div>
+            <div class="member-info">
+                <h2 class="member-name">Muhammad Rizky Khatami</h2>
+                <p class="member-role">140810240073 - Teknik Informatika 2024</p>
+            </div>
+            <div class="dots">
+                <div class="dot active" data-index="0"></div>
+                <div class="dot" data-index="1"></div>
+                <div class="dot" data-index="2"></div>
+                <div class="dot" data-index="3"></div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <div class="mt-8 text-center text-gray-600">
+            <p class="mb-2">© 2025 Universitas Padjadjaran - Fakultas MIPA</p>
+            <p class="text-sm">Program Studi S-1 Teknik Informatika</p>
+        </div>
+    </div>
+
+    <script>
+        // -------------------------
+        // Gaussian Kernel & Preview
+        // -------------------------
+
+        // Update parameter value displays
+        document.getElementById('iteration').addEventListener('input', function(e) {
+            document.getElementById('iterationValue').textContent = e.target.value;
+            updateKernelPreview();
+        });
+
+        document.getElementById('kernelSize').addEventListener('input', function(e) {
+            document.getElementById('kernelSizeValue').textContent = e.target.value + '×' + e.target.value;
+            updateKernelPreview();
+        });
+
+        document.getElementById('sigma').addEventListener('input', function(e) {
+            document.getElementById('sigmaValue').textContent = parseFloat(e.target.value).toFixed(1);
+            updateKernelPreview();
+        });
+
+        // Generate Gaussian kernel based on size and sigma
+        function generateGaussianKernel(size, sigma) {
+            const kernel = [];
+            const center = Math.floor(size / 2);
+            let sum = 0;
+
+            // Calculate kernel values
+            for (let y = 0; y < size; y++) {
+                kernel[y] = [];
+                for (let x = 0; x < size; x++) {
+                    const dx = x - center;
+                    const dy = y - center;
+                    const value = Math.exp(-(dx * dx + dy * dy) / (2 * sigma * sigma));
+                    kernel[y][x] = value;
+                    sum += value;
+                }
+            }
+
+            // Normalize kernel
+            for (let y = 0; y < size; y++) {
+                for (let x = 0; x < size; x++) {
+                    kernel[y][x] /= sum;
+                }
+            }
+
+            return kernel;
+        }
+
+        // Update kernel preview
+        function updateKernelPreview() {
+            const size = parseInt(document.getElementById('kernelSize').value);
+            const sigma = parseFloat(document.getElementById('sigma').value);
+            const kernel = generateGaussianKernel(size, sigma);
+
+            let html = '<table class="mx-auto text-center border-collapse">';
+            for (let y = 0; y < size; y++) {
+                html += '<tr>';
+                for (let x = 0; x < size; x++) {
+                    const value = kernel[y][x];
+                    const intensity = Math.floor(value * 255);
+                    const bgColor = `rgb(${255-intensity}, ${255-intensity}, 255)`;
+                    const isCenter = (y === Math.floor(size/2) && x === Math.floor(size/2));
+                    html += `<td class="border border-gray-300 px-2 py-1 text-xs ${isCenter ? 'font-bold' : ''}" 
+                             style="background-color: ${bgColor}">
+                             ${value.toFixed(3)}</td>`;
+                }
+                html += '</tr>';
+            }
+            html += '</table>';
+            html += `<p class="text-xs text-gray-600 mt-2 text-center">Kernel ${size}×${size} dengan σ=${sigma.toFixed(1)}</p>`;
+            html += `<p class="text-xs text-gray-500 text-center">(Warna lebih biru = bobot lebih besar)</p>`;
+
+            document.getElementById('kernelPreview').innerHTML = html;
+        }
+
+        // Store original data for mode switching
+        let storedOriginalData = null;
+        let storedBlurredRedData = null;
+        let storedBlurredGreenData = null;
+        let storedBlurredBlueData = null;
+
+        function applyGaussianBlur(imageData, kernel, iterations = 1) {
+            let currentData = imageData;
+            const kernelSize = kernel.length;
+            const halfSize = Math.floor(kernelSize / 2);
+            
+            for (let iter = 0; iter < iterations; iter++) {
+                const width = currentData.width;
+                const height = currentData.height;
+                const data = currentData.data;
+                const newData = new Uint8ClampedArray(data);
+
+                for (let y = halfSize; y < height - halfSize; y++) {
+                    for (let x = halfSize; x < width - halfSize; x++) {
+                        for (let c = 0; c < 3; c++) { // RGB channels only
+                            let sum = 0;
+                            
+                            for (let ky = 0; ky < kernelSize; ky++) {
+                                for (let kx = 0; kx < kernelSize; kx++) {
+                                    const py = y + ky - halfSize;
+                                    const px = x + kx - halfSize;
+                                    const pixelIndex = (py * width + px) * 4 + c;
+                                    sum += data[pixelIndex] * kernel[ky][kx];
+                                }
+                            }
+                            
+                            const currentIndex = (y * width + x) * 4 + c;
+                            newData[currentIndex] = Math.round(sum);
+                        }
+                    }
+                }
+
+                currentData = new ImageData(newData, width, height);
+            }
+
+            return currentData;
+        }
+
+        function extractChannel(imageData, channel) {
+            const data = new Uint8ClampedArray(imageData.data);
+            const channelIndex = channel === 'red' ? 0 : channel === 'green' ? 1 : 2;
+            
+            for (let i = 0; i < data.length; i += 4) {
+                const value = data[i + channelIndex];
+                if (channel === 'red') {
+                    data[i] = value;
+                    data[i + 1] = 0;
+                    data[i + 2] = 0;
+                } else if (channel === 'green') {
+                    data[i] = 0;
+                    data[i + 1] = value;
+                    data[i + 2] = 0;
+                } else {
+                    data[i] = 0;
+                    data[i + 1] = 0;
+                    data[i + 2] = value;
+                }
+            }
+            
+            return new ImageData(data, imageData.width, imageData.height);
+        }
+
+        function processImage() {
+            const input = document.getElementById('imageInput');
+            const iterations = parseInt(document.getElementById('iteration').value);
+            const kernelSize = parseInt(document.getElementById('kernelSize').value);
+            const sigma = parseFloat(document.getElementById('sigma').value);
+            
+            if (!input.files || !input.files[0]) {
+                alert('Silakan pilih gambar terlebih dahulu!');
+                return;
+            }
+
+            // Generate kernel with current parameters
+            const kernel = generateGaussianKernel(kernelSize, sigma);
+
+            const file = input.files[0];
+            const reader = new FileReader();
+
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const maxWidth = 250;
+                    const scale = Math.min(1, maxWidth / img.width);
+                    const width = Math.floor(img.width * scale);
+                    const height = Math.floor(img.height * scale);
+
+                    const canvases = [
+                        'originalCanvas', 'redCanvas', 'greenCanvas', 'blueCanvas',
+                        'blurredCanvas', 'blurredRedCanvas', 'blurredGreenCanvas', 'blurredBlueCanvas'
+                    ];
+
+                    canvases.forEach(id => {
+                        const canvas = document.getElementById(id);
+                        canvas.width = width;
+                        canvas.height = height;
+                    });
+
+                    const originalCanvas = document.getElementById('originalCanvas');
+                    const originalCtx = originalCanvas.getContext('2d');
+                    originalCtx.drawImage(img, 0, 0, width, height);
+                    const originalData = originalCtx.getImageData(0, 0, width, height);
+                    storedOriginalData = originalData;
+
+                    // Extract channels - always in color mode
+                    const redData = extractChannel(originalData, 'red');
+                    const greenData = extractChannel(originalData, 'green');
+                    const blueData = extractChannel(originalData, 'blue');
+
+                    document.getElementById('redCanvas').getContext('2d').putImageData(redData, 0, 0);
+                    document.getElementById('greenCanvas').getContext('2d').putImageData(greenData, 0, 0);
+                    document.getElementById('blueCanvas').getContext('2d').putImageData(blueData, 0, 0);
+
+                    // Apply blur with custom kernel
+                    const blurredData = applyGaussianBlur(originalData, kernel, iterations);
+                    
+                    storedBlurredRedData = applyGaussianBlur(extractChannel(originalData, 'red'), kernel, iterations);
+                    storedBlurredGreenData = applyGaussianBlur(extractChannel(originalData, 'green'), kernel, iterations);
+                    storedBlurredBlueData = applyGaussianBlur(extractChannel(originalData, 'blue'), kernel, iterations);
+
+                    document.getElementById('blurredCanvas').getContext('2d').putImageData(blurredData, 0, 0);
+                    document.getElementById('blurredRedCanvas').getContext('2d').putImageData(storedBlurredRedData, 0, 0);
+                    document.getElementById('blurredGreenCanvas').getContext('2d').putImageData(storedBlurredGreenData, 0, 0);
+                    document.getElementById('blurredBlueCanvas').getContext('2d').putImageData(storedBlurredBlueData, 0, 0);
+
+                    // Update info
+                    document.getElementById('imageDimensions').textContent = `${width} × ${height}`;
+                    document.getElementById('totalPixels').textContent = (width * height).toLocaleString();
+                    document.getElementById('blurIterations').textContent = iterations;
+                    document.getElementById('iterationCount').textContent = iterations;
+
+                    document.getElementById('processingInfo').classList.remove('hidden');
+                    document.getElementById('results').classList.remove('hidden');
+
+                    document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                };
+                img.src = e.target.result;
+            };
+
+            reader.readAsDataURL(file);
+        }
+
+        // Only for kernel preview init
+        window.addEventListener('load', function() {
+            updateKernelPreview();
+        });
+
+        const teamMembers = [
+            { name: "Muhammad Rizky Khatami", role: "140810240073 - Teknik Informatika 2024", img: "img/rizky.jpg" },
+            { name: "Hamzah Abdillah Gabriela", role: "140810240029 - Teknik Informatika 2024", img: "img/hamzah.jpg" },
+            { name: "Renadi Wilantara", role: "140810240061 - Teknik Informatika 2024", img: "img/renadi.jpg" },
+            { name: "Yazid Aqila Haikal", role: "140810240091 - Teknik Informatika 2024", img: "img/yazid.jpg" }
+        ];
+
+        const cards = document.querySelectorAll(".card");
+        const memberNameEl = document.querySelector(".member-name");
+        const memberRoleEl = document.querySelector(".member-role");
+        const leftArrow = document.querySelector(".nav-arrow.left");
+        const rightArrow = document.querySelector(".nav-arrow.right");
+        const dots = document.querySelectorAll(".dot");
+
+        let currentIndex = 0,
+            isAnimating = false,
+            autoScroll;
+
+        function updateCarousel(newIndex) {
+            if (isAnimating) return;
+            isAnimating = true;
+
+            currentIndex = (newIndex + cards.length) % cards.length;
+
+            cards.forEach((card, i) => {
+                let offset = (i - currentIndex + cards.length) % cards.length;
+                let t = "", z = 0, o = 0;
+
+                if (offset === 0) {
+                    t = "translateX(0) scale(1.05)";
+                    z = 10;
+                    o = 1;
+                } else if (offset === 1) {
+                    t = "translateX(100px) scale(0.95)";
+                    z = 5;
+                    o = 0.9;
+                } else if (offset === cards.length - 1) {
+                    t = "translateX(-100px) scale(0.95)";
+                    z = 5;
+                    o = 0.9;
+                } else {
+                    t = "translateX(0) scale(0.7)";
+                    o = 0;
+                }
+
+                card.style.transform = t;
+                card.style.zIndex = z;
+                card.style.opacity = o;
+            });
+
+            dots.forEach((d, i) => d.classList.toggle("active", i === currentIndex));
+
+            memberNameEl.style.opacity = 0;
+            memberRoleEl.style.opacity = 0;
+
+            setTimeout(() => {
+                memberNameEl.textContent = teamMembers[currentIndex].name;
+                memberRoleEl.textContent = teamMembers[currentIndex].role;
+                memberNameEl.style.opacity = 1;
+                memberRoleEl.style.opacity = 1;
+            }, 300);
+
+            setTimeout(() => { isAnimating = false; }, 800);
+        }
+
+        function moveNext() {
+            updateCarousel(currentIndex + 1);
+        }
+
+        function movePrev() {
+            updateCarousel(currentIndex - 1);
+        }
+
+        leftArrow.addEventListener("click", () => {
+            movePrev();
+            resetAuto();
+        });
+
+        rightArrow.addEventListener("click", () => {
+            moveNext();
+            resetAuto();
+        });
+
+        cards.forEach((c, i) =>
+            c.addEventListener("click", () => {
+                updateCarousel(i);
+                resetAuto();
+            })
+        );
+
+        dots.forEach((d, i) =>
+            d.addEventListener("click", () => {
+                updateCarousel(i);
+                resetAuto();
+            })
+        );
+
+        let sx = 0, ex = 0;
+        document.addEventListener("touchstart", e => {
+            sx = e.changedTouches[0].screenX;
+        });
+
+        document.addEventListener("touchend", e => {
+            ex = e.changedTouches[0].screenX;
+            if (Math.abs(sx - ex) > 50) {
+                if (sx > ex) moveNext(); else movePrev();
+                resetAuto();
+            }
+        });
+
+        function startAuto() {
+            autoScroll = setInterval(moveNext, 3000);
+        }
+
+        function resetAuto() {
+            clearInterval(autoScroll);
+            startAuto();
+        }
+
+        // Init carousel
+        updateCarousel(0);
+        startAuto();
+    </script>
+</body>
+</html>
